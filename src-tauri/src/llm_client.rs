@@ -66,11 +66,25 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     // Provider-specific auth headers
     if !api_key.is_empty() {
         if provider.id == "anthropic" {
-            headers.insert(
-                "x-api-key",
-                HeaderValue::from_str(api_key)
-                    .map_err(|e| format!("Invalid API key header value: {}", e))?,
-            );
+            if api_key.starts_with("sk-ant-oat01-") {
+                // OAuth token: use Bearer auth + oauth beta header
+                headers.insert(
+                    AUTHORIZATION,
+                    HeaderValue::from_str(&format!("Bearer {}", api_key))
+                        .map_err(|e| format!("Invalid authorization header value: {}", e))?,
+                );
+                headers.insert(
+                    "anthropic-beta",
+                    HeaderValue::from_static("oauth-2025-04-20"),
+                );
+            } else {
+                // Standard API key: use x-api-key header
+                headers.insert(
+                    "x-api-key",
+                    HeaderValue::from_str(api_key)
+                        .map_err(|e| format!("Invalid API key header value: {}", e))?,
+                );
+            }
             headers.insert("anthropic-version", HeaderValue::from_static("2023-06-01"));
         } else {
             headers.insert(
